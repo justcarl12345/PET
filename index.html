@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PET! — Personal Expense Tracker</title>
+  <meta name="description"
+    content="AI-powered futuristic personal expense tracker. Track, analyze, and predict your spending with intelligent insights." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-grid"></div>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">💸</span>
+        <div class="logo-text">
+          <span class="logo-title">PET!</span>
+          <span class="logo-sub">Personal Expense Tracker</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="date-display" id="currentDate"></div>
+        <button class="icon-btn" id="themeToggle" title="Toggle Theme" aria-label="Toggle theme">
+          <span class="theme-icon">🌙</span>
+        </button>
+        <button class="icon-btn voice-btn" id="voiceBtn" title="Voice Input" aria-label="Voice input">
+          🎤
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MAIN APP ===== -->
+  <main class="app-main">
+
+    <!-- ===== VIEW: HOME ===== -->
+    <div id="view-home" class="view-container active-view">
+      <!-- STATS BAR -->
+      <section class="stats-bar" aria-label="Summary statistics">
+        <div class="stat-card" id="statTotal">
+          <div class="stat-icon">💰</div>
+          <div class="stat-body">
+            <span class="stat-label">Total Spent</span>
+            <span class="stat-value" id="totalSpent">₱0.00</span>
+          </div>
+        </div>
+        <div class="stat-card" id="statMonthly">
+          <div class="stat-icon">📅</div>
+          <div class="stat-body">
+            <span class="stat-label">This Month</span>
+            <span class="stat-value" id="monthlySpent">₱0.00</span>
+          </div>
+        </div>
+        <div class="stat-card" id="statPrediction">
+          <div class="stat-icon">🔮</div>
+          <div class="stat-body">
+            <span class="stat-label">Month-End Prediction</span>
+            <span class="stat-value" id="predictionValue">₱0.00</span>
+          </div>
+        </div>
+        <div class="stat-card" id="statCount">
+          <div class="stat-icon">📊</div>
+          <div class="stat-body">
+            <span class="stat-label">Transactions</span>
+            <span class="stat-value" id="txnCount">0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHART -->
+      <section class="glass-card chart-card" aria-label="Spending chart">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">📈</span> Spending Overview
+          </h2>
+          <div class="chart-toggle-btns">
+            <button class="chip active" id="chartDoughnut" aria-label="Doughnut chart">Doughnut</button>
+            <button class="chip" id="chartBar" aria-label="Bar chart">Bar</button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="spendingChart" aria-label="Spending chart"></canvas>
+          <div class="chart-empty" id="chartEmpty">
+            <span class="chart-empty-icon">📊</span>
+            <p>Add expenses to see your chart</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUDGET GOAL -->
+      <section class="glass-card budget-card" aria-label="Budget goal">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">🎯</span> Monthly Budget
+          </h2>
+        </div>
+        <div class="budget-body">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="budgetInput">Set Budget (₱)</label>
+              <input type="number" id="budgetInput" placeholder="e.g. 5000" min="0" aria-label="Monthly budget" />
+            </div>
+            <button class="btn btn-outline budget-set-btn" id="setBudgetBtn">Set</button>
+          </div>
+          <div class="budget-progress-wrap" id="budgetProgressWrap" style="display:none">
+            <div class="budget-labels">
+              <span id="budgetUsedLabel">₱0 used</span>
+              <span id="budgetRemLabel">₱0 left</span>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="budgetFill"></div>
+            </div>
+            <span class="budget-pct" id="budgetPct">0%</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== VIEW: ADD ===== -->
+    <div id="view-add" class="view-container">
+      <!-- ADD EXPENSE FORM -->
+      <section class="glass-card form-card" aria-label="Add expense form">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">➕</span> Add Expense
+          </h2>
+        </div>
+
+        <form id="expenseForm" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="amount">Amount (₱)</label>
+              <div class="input-wrapper">
+                <span class="input-prefix">₱</span>
+                <input type="number" id="amount" name="amount" placeholder="0.00" step="0.01" min="0" required
+                  aria-required="true" />
+              </div>
+              <span class="field-error" id="amountError"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="category">Category</label>
+              <div class="select-wrapper">
+                <select id="category" name="category" required aria-required="true">
+                  <option value="">Select category</option>
+                  <option value="Food">🍔 Food</option>
+                  <option value="Transport">🚌 Transport</option>
+                  <option value="School">📚 School</option>
+                  <option value="Shopping">🛍️ Shopping</option>
+                  <option value="Health">💊 Health</option>
+                  <option value="Entertainment">🎮 Entertainment</option>
+                  <option value="Bills">📄 Bills</option>
+                  <option value="Other">📦 Other</option>
+                </select>
+                <span class="select-arrow">▾</span>
+              </div>
+              <span class="field-error" id="categoryError"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="description">Description</label>
+            <input type="text" id="description" name="description" placeholder="What did you spend on?" maxlength="120"
+              required aria-required="true" />
+            <span class="field-error" id="descriptionError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" id="date" name="date" required aria-required="true" />
+            <span class="field-error" id="dateError"></span>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="addBtn">
+              <span class="btn-icon">✦</span> Add Expense
+            </button>
+            <button type="button" class="btn btn-ghost" id="clearFormBtn">
+              Clear
+            </button>
+          </div>
+        </form>
+
+        <!-- Voice hint -->
+        <div class="voice-hint" id="voiceHint" style="display:none">
+          <span class="pulse-dot"></span>
+          <span id="voiceStatus">Listening… speak your expense</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== VIEW: TRANSACTIONS ===== -->
+    <div id="view-transactions" class="view-container">
+      <!-- EXPENSE LIST -->
+      <section class="glass-card" aria-label="Expense list">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">🧾</span> Transactions
+          </h2>
+          <div class="list-controls">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search…"
+              aria-label="Search expenses" />
+            <select id="filterCategory" class="filter-select" aria-label="Filter by category">
+              <option value="">All</option>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="School">School</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Health">Health</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Bills">Bills</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="expenseList" class="expense-list">
+          <p class="empty-state" id="listEmpty">No expenses yet. Add your first one!</p>
+        </div>
+
+        <div class="list-footer">
+          <button class="btn btn-danger-ghost" id="clearAllBtn">🗑️ Clear All</button>
+          <button class="btn btn-ghost" id="exportBtn">⬇️ Export CSV</button>
+        </div>
+      </section>
+
+      <!-- CATEGORY BREAKDOWN -->
+      <section class="glass-card" aria-label="Category breakdown">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">🗂️</span> Category Breakdown
+          </h2>
+        </div>
+        <div id="categoryBreakdown" class="category-list">
+          <p class="empty-state">No expenses yet. Start tracking!</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== VIEW: AI ===== -->
+    <div id="view-ai" class="view-container">
+      <!-- AI INSIGHTS PANEL -->
+      <section class="glass-card insights-card" aria-label="AI spending insights">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">✨</span> AI Insights
+          </h2>
+        </div>
+
+        <div class="insights-body" id="insightsBody">
+          <div class="insights-idle">
+            <div class="ai-avatar">🧠</div>
+            <p>Click <strong>"Analyze My Spending"</strong> to get personalized AI insights about your expenses.</p>
+          </div>
+        </div>
+
+        <div class="insights-footer">
+          <button class="btn btn-ai" id="analyzeBtn">
+            <span class="btn-icon ai-sparkle">✦</span>
+            Analyze My Spending
+          </button>
+        </div>
+
+        <!-- Prediction Warning -->
+        <div class="prediction-banner" id="predictionBanner" style="display:none">
+          <span class="banner-icon">⚠️</span>
+          <span id="predictionMsg"></span>
+        </div>
+      </section>
+
+      <!-- AI SETUP -->
+      <section class="glass-card ai-setup-card" aria-label="AI configuration">
+        <div class="card-header toggle-header" id="toggleAiSetup" role="button" tabindex="0" title="Click to toggle AI Setup">
+          <h2 class="card-title">
+            <span class="card-title-icon">🤖</span> AI Configuration
+          </h2>
+          <span class="toggle-arrow">▼</span>
+        </div>
+        <div class="ai-setup-body" id="aiSetupSection" style="display: none;">
+          <div class="form-group">
+            <label for="apiProvider">AI Provider</label>
+            <div class="select-wrapper">
+              <select id="apiProvider" aria-label="Select AI provider">
+                <option value="groq">Groq (Llama 3)</option>
+              </select>
+              <span class="select-arrow">▾</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="apiKey">API Key</label>
+            <div class="api-key-wrapper">
+              <input type="password" id="apiKey" placeholder="Paste your API key here…" aria-label="API key input" />
+              <button class="icon-btn" id="toggleApiKey" title="Show/hide key"
+                aria-label="Toggle API key visibility">👁️</button>
+            </div>
+            <span class="field-hint">Your key is stored only in your browser (localStorage).</span>
+          </div>
+          <button class="btn btn-outline full-width" id="saveApiKey">💾 Save Key</button>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="view-home">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+    </button>
+    <button class="nav-item" data-target="view-transactions">
+      <span class="nav-icon">🧾</span>
+      <span class="nav-label">Logs</span>
+    </button>
+    <button class="nav-item nav-fab" data-target="view-add">
+      <div class="fab-inner">
+        <span class="nav-icon">➕</span>
+      </div>
+    </button>
+    <button class="nav-item" data-target="view-ai">
+      <span class="nav-icon">✨</span>
+      <span class="nav-label">AI</span>
+    </button>
+  </nav>
+
+  <!-- ===== EDIT MODAL ===== -->
+  <div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-label="Edit expense"
+    style="display:none">
+    <div class="modal-box glass-card">
+      <div class="modal-header">
+        <h3 class="modal-title">✏️ Edit Expense</h3>
+        <button class="icon-btn" id="closeModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="editForm" novalidate>
+        <input type="hidden" id="editId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editAmount">Amount (₱)</label>
+            <div class="input-wrapper">
+              <span class="input-prefix">₱</span>
+              <input type="number" id="editAmount" step="0.01" min="0" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="editCategory">Category</label>
+            <div class="select-wrapper">
+              <select id="editCategory" required>
+                <option value="Food">🍔 Food</option>
+                <option value="Transport">🚌 Transport</option>
+                <option value="School">📚 School</option>
+                <option value="Shopping">🛍️ Shopping</option>
+                <option value="Health">💊 Health</option>
+                <option value="Entertainment">🎮 Entertainment</option>
+                <option value="Bills">📄 Bills</option>
+                <option value="Other">📦 Other</option>
+              </select>
+              <span class="select-arrow">▾</span>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editDescription">Description</label>
+          <input type="text" id="editDescription" required maxlength="120" />
+        </div>
+        <div class="form-group">
+          <label for="editDate">Date</label>
+          <input type="date" id="editDate" required />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">✔ Save Changes</button>
+          <button type="button" class="btn btn-ghost" id="cancelEdit">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== TOAST NOTIFICATION ===== -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- ===== CONFIRM DIALOG ===== -->
+  <div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" style="display:none">
+    <div class="modal-box glass-card confirm-box">
+      <div class="confirm-icon">⚠️</div>
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmMsg">This action cannot be undone.</p>
+      <div class="form-actions">
+        <button class="btn btn-danger" id="confirmYes">Yes, Delete</button>
+        <button class="btn btn-ghost" id="confirmNo">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JS -->
+  <script src="app.js"></script>
+</body>
+
+</html>
